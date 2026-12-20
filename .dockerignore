@@ -1,0 +1,35 @@
+# Exclude VCS, local caches, secrets, docs, and local demo targets from root Docker context
+.git
+.github
+.venv
+venv
+env
+ENV
+__pycache__
+*.py[cod]
+.pytest_cache
+htmlcov
+.coverage
+node_modules
+frontend/node_modules
+frontend/dist
+frontend/e2e
+frontend/design
+playwright-report
+test-results
+
+# Never copy local env files or private keys into Docker build context
+.env
+.env.*
+!.env.example
+*.secret
+*.key
+
+# Exclude ephemeral data, test suites, docs, decks, and demo sandbox targets
+data
+backend/data
+backend/tests
+target_api
+sample_targets
+docs
+slides

@@ -1,0 +1,49 @@
+# Optional multi-service production Compose stack (UI proxy + internal-only scanner).
+# - Local development remains on docker-compose.yml (unchanged).
+# - Intentionally excludes all vulnerable sandbox targets (target_api, sample_targets).
+
+services:
+  scanner:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    environment:
+      - DATA_DIR=/app/data
+      - SENTINEL_API_KEY=${SENTINEL_API_KEY:-}
+      - ALLOWED_HOSTS=${ALLOWED_HOSTS:-[]}
+      - CORS_ORIGINS=${CORS_ORIGINS:-[]}
+      - AI_ENABLED=${AI_ENABLED:-false}
+      - LLM_PROVIDER=${LLM_PROVIDER:-groq}
+      - LLM_MODEL=${LLM_MODEL:-}
+      - LLM_API_KEY=${LLM_API_KEY:-}
+    volumes:
+      - sentinel_data:/app/data
+    networks:
+      - sentinel_prod_net
+    healthcheck:
+      test: ["CMD-SHELL", "curl -f http://localhost:8000/health || exit 1"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 5s
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8080:80"
+    depends_on:
+      scanner:
+        condition: service_healthy
+    networks:
+      - sentinel_prod_net
+
+volumes:
+  sentinel_data:
+
+networks:
+  sentinel_prod_net:
+    driver: bridge
